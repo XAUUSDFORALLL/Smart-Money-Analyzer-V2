@@ -1,0 +1,198 @@
+Apply the following fixes to the Smart Money Analyzer.
+
+IMPORTANT:
+- Do NOT redesign the UI.
+- Do NOT remove any existing features.
+- Keep all overlays, debug panels, SignalCard, MultiTFResultPanel, and SignalDecisionPanel.
+- Only improve analysis accuracy and reduce false NO TRADE outcomes.
+
+=================================================
+FIX 1 — Multi-Timeframe Threshold
+=================================================
+
+File:
+src/lib/analysisEngine.ts
+
+Current:
+
+if (buyScore === 5) signal = 'BUY';
+else if (sellScore === 5) signal = 'SELL';
+else signal = 'NO TRADE';
+
+Replace with:
+
+if (buyScore >= 4 && buyScore > sellScore)
+  signal = 'BUY';
+else if (sellScore >= 4 && sellScore > buyScore)
+  signal = 'SELL';
+else
+  signal = 'NO TRADE';
+
+Reason:
+Requiring 5/5 conditions is too strict and causes excessive NO TRADE results.
+
+=================================================
+FIX 2 — Decouple Order Block From BOS
+=================================================
+
+File:
+src/lib/analysisEngine.ts
+
+Current detectOrderBlock() returns null when BOS is not detected.
+
+Remove BOS dependency.
+
+Order Block should be detected independently using:
+
+- last significant bearish candle before bullish impulse
+- last significant bullish candle before bearish impulse
+
+Return valid OB even when BOS has not yet confirmed.
+
+Reason:
+Many valid setups contain OB before BOS confirmation.
+
+=================================================
+FIX 3 — FVG Counts As Structural Confirmation
+=================================================
+
+File:
+src/lib/analysisEngine.ts
+
+Current condition:
+
+ob?.type === 'Bullish OB'
+ob?.type === 'Bearish OB'
+
+Replace with:
+
+BUY:
+Bullish OB OR Bullish FVG
+
+SELL:
+Bearish OB OR Bearish FVG
+
+Example:
+
+const bullishStructureZone =
+  ob?.type === 'Bullish OB' ||
+  fvgs.some(f => f.type === 'Bullish');
+
+const bearishStructureZone =
+  ob?.type === 'Bearish OB' ||
+  fvgs.some(f => f.type === 'Bearish');
+
+Reason:
+FVG currently contributes zero to signal generation.
+
+=================================================
+FIX 4 — Liquidity Sweep Window
+=================================================
+
+File:
+src/lib/analysisEngine.ts
+
+Current:
+
+last 5 candles
+
+Replace:
+
+last 12 candles
+
+Reason:
+Liquidity sweep often occurs earlier than 5 candles ago.
+
+=================================================
+FIX 5 — M1 Entry Confirmation
+=================================================
+
+File:
+src/lib/analysisEngine.ts
+
+Current:
+
+body > 30% range only
+
+Add support for:
+
+- rejection wick
+- engulfing candle
+
+Example:
+
+const m1Confirm =
+  m1Body > m1Range * 0.3 ||
+  m1Rejection ||
+  m1Engulfing;
+
+Reason:
+Many valid entries have small bodies but strong rejection.
+
+=================================================
+FIX 6 — Signal Decision Debug
+=================================================
+
+Do NOT change layout.
+
+Expand existing Signal Decision Breakdown.
+
+Show:
+
+H4 Bullish:
+PASS / FAIL
+
+H1 Bullish:
+PASS / FAIL
+
+Bullish OB/FVG:
+PASS / FAIL
+
+Liquidity Sweep:
+PASS / FAIL
+
+Entry Confirmation:
+PASS / FAIL
+
+Buy Score:
+x / 5
+
+Sell Score:
+x / 5
+
+Final Signal:
+BUY / SELL / NO TRADE
+
+Also display:
+
+Rejected Because:
+- Missing Liquidity Sweep
+- Missing Entry Confirmation
+- Missing OB/FVG
+etc.
+
+=================================================
+FIX 7 — Mobile UI
+=================================================
+
+Keep current UI.
+
+Improve:
+
+- Horizontal scrolling for pair selector
+- Better touch scrolling
+- Hamburger menu on small screens
+- No clipped cards on phones
+- Responsive for Android, iPhone, iPad
+
+=================================================
+VALIDATION
+=================================================
+
+After implementation:
+
+Run TypeScript check.
+Run build.
+Ensure zero TS errors.
+
+Provide a summary of every modified file.

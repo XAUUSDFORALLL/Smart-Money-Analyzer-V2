@@ -107,18 +107,18 @@ export function MultiTFResultPanel({ result }: Props) {
 
   const debugRows = useBuySide
     ? [
-        { label: 'H1 Bias', pass: buyConditions.h1Bullish,            detail: `H1 bias: ${h1.bias}` },
-        { label: 'M15 Order Block', pass: buyConditions.m15BullishOB,  detail: m15.orderBlockType ? `Found: ${m15.orderBlockType}` : 'No OB detected' },
-        { label: 'M15 FVG', pass: buyConditions.m15FVGPresent,         detail: m15.fvgDetected ? 'FVG present' : 'No FVG detected' },
-        { label: 'M5 Liquidity Sweep', pass: buyConditions.m5SellSideSweep, detail: m5.sweepSide !== 'NONE' ? `Sweep: ${m5.sweepSide}` : 'No sweep detected' },
-        { label: 'M1 Confirmation', pass: buyConditions.m1BullishConfirmation, detail: m1.lastCandleBullish ? 'Bullish candle' : 'Bearish candle' },
+        { label: 'H1 Bullish Bias',       pass: buyConditions.h1Bullish,             detail: `H1 bias: ${h1.bias}` },
+        { label: 'M15 Bullish OB',         pass: buyConditions.m15BullishOB,          detail: m15.orderBlockType ? `Found: ${m15.orderBlockType}` : 'No OB detected' },
+        { label: 'M15 FVG Present',        pass: buyConditions.m15FVGPresent,         detail: m15.fvgDetected ? 'FVG present' : 'No FVG detected' },
+        { label: 'M5 Liquidity Sweep',     pass: buyConditions.m5SellSideSweep,       detail: m5.sweepSide !== 'NONE' ? `Sweep: ${m5.sweepSide}` : 'No sweep detected' },
+        { label: 'M1 Entry Confirmation',  pass: buyConditions.m1BullishConfirmation, detail: m1.lastCandleBullish ? 'Bullish candle' : 'Bearish candle' },
       ]
     : [
-        { label: 'H1 Bias', pass: sellConditions.h1Bearish,            detail: `H1 bias: ${h1.bias}` },
-        { label: 'M15 Order Block', pass: sellConditions.m15BearishOB,  detail: m15.orderBlockType ? `Found: ${m15.orderBlockType}` : 'No OB detected' },
-        { label: 'M15 FVG', pass: sellConditions.m15FVGPresent,         detail: m15.fvgDetected ? 'FVG present' : 'No FVG detected' },
-        { label: 'M5 Liquidity Sweep', pass: sellConditions.m5BuySideSweep, detail: m5.sweepSide !== 'NONE' ? `Sweep: ${m5.sweepSide}` : 'No sweep detected' },
-        { label: 'M1 Confirmation', pass: sellConditions.m1BearishConfirmation, detail: !m1.lastCandleBullish ? 'Bearish candle' : 'Bullish candle' },
+        { label: 'H1 Bearish Bias',        pass: sellConditions.h1Bearish,            detail: `H1 bias: ${h1.bias}` },
+        { label: 'M15 Bearish OB',         pass: sellConditions.m15BearishOB,         detail: m15.orderBlockType ? `Found: ${m15.orderBlockType}` : 'No OB detected' },
+        { label: 'M15 FVG Present',        pass: sellConditions.m15FVGPresent,        detail: m15.fvgDetected ? 'FVG present' : 'No FVG detected' },
+        { label: 'M5 Liquidity Sweep',     pass: sellConditions.m5BuySideSweep,       detail: m5.sweepSide !== 'NONE' ? `Sweep: ${m5.sweepSide}` : 'No sweep detected' },
+        { label: 'M1 Entry Confirmation',  pass: sellConditions.m1BearishConfirmation, detail: !m1.lastCandleBullish ? 'Bearish candle' : 'Bullish candle' },
       ];
 
   return (
@@ -244,10 +244,10 @@ export function MultiTFResultPanel({ result }: Props) {
       </div>
 
       {/* Rejection Reason Block */}
-      {signal === 'NO TRADE' && rejectionReasons.length > 0 && (
+      {rejectionReasons.length > 0 && (
         <div className="rounded-xl border border-zinc-700/40 bg-zinc-800/50 px-4 py-4">
           <div className="text-xs font-bold text-zinc-300 uppercase tracking-wider mb-3">
-            NO TRADE — Rejection Reasons
+            Rejected Because
           </div>
           <ul className="space-y-2">
             {rejectionReasons.map((r, i) => (

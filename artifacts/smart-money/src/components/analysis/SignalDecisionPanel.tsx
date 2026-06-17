@@ -16,7 +16,7 @@ interface ConditionRow {
 function PassBadge({ pass }: { pass: boolean }) {
   return (
     <span className={cn(
-      'inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold tracking-wider',
+      'inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold tracking-wider whitespace-nowrap',
       pass
         ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
         : 'bg-red-500/15 text-red-400 border border-red-500/30'
@@ -52,46 +52,48 @@ export function SignalDecisionPanel({ signal }: SignalDecisionPanelProps) {
   const h4Trend = signal.h4.trend;
   const h1Struct = signal.h1.internalStructure;
 
+  const obLabel = od.ob ? od.ob.type : null;
+
   const rows: ConditionRow[] = isSellDominant
     ? [
         {
           label: 'H4 Bearish Bias',
           pass: conditions[0],
           reason: conditions[0]
-            ? `H4 structure is Bearish — macro bias confirmed for shorts`
+            ? 'H4 structure is Bearish — macro bias confirmed for shorts'
             : `H4 structure is ${h4Trend} — needs Bearish trend for SELL setup`,
         },
         {
           label: 'H1 Bearish Structure',
           pass: conditions[1],
           reason: conditions[1]
-            ? `H1 internal structure is Bearish`
+            ? 'H1 internal structure is Bearish'
             : `H1 structure is ${h1Struct} — needs Bearish for SELL confluence`,
         },
         {
-          label: 'M15 Order Block',
+          label: 'OB / FVG Zone',
           pass: conditions[2],
           reason: conditions[2]
-            ? `Bearish Order Block detected on M15`
-            : od.ob
-              ? `${od.ob.type} found — needs Bearish OB for SELL entry zone`
-              : `No Order Block detected on M15`,
+            ? `Bearish structure zone confirmed (${obLabel ?? 'FVG'})`
+            : obLabel
+              ? `${obLabel} found — needs Bearish OB or Bearish FVG for SELL zone`
+              : 'No Bearish OB or Bearish FVG detected on this timeframe',
         },
         {
-          label: 'M5 Liquidity Sweep',
+          label: 'Liquidity Sweep',
           pass: conditions[3],
           reason: conditions[3]
-            ? `Buy-side liquidity swept — bearish reversal conditions met`
+            ? 'Buy-side liquidity swept — bearish reversal conditions met'
             : od.liqSwept === 'SELL_SIDE'
-              ? `Sell-side swept (bullish signal) — needs buy-side liquidity sweep`
-              : `No liquidity sweep detected — needs buy-side sweep for SELL`,
+              ? 'Sell-side swept (bullish signal) — needs buy-side liquidity sweep for SELL'
+              : 'No liquidity sweep detected in recent candles — needs buy-side sweep for SELL',
         },
         {
-          label: 'M1 Entry Confirmation',
+          label: 'Entry Confirmation',
           pass: conditions[4],
           reason: conditions[4]
-            ? `Last candle is bearish — entry signal confirmed for SELL`
-            : `Last candle is bullish — needs bearish confirmation candle`,
+            ? 'Last candle is bearish — entry signal confirmed for SELL'
+            : 'Last candle is bullish — needs bearish confirmation candle',
         },
       ]
     : [
@@ -99,45 +101,45 @@ export function SignalDecisionPanel({ signal }: SignalDecisionPanelProps) {
           label: 'H4 Bullish Bias',
           pass: conditions[0],
           reason: conditions[0]
-            ? `H4 structure is Bullish — macro bias confirmed for longs`
+            ? 'H4 structure is Bullish — macro bias confirmed for longs'
             : `H4 structure is ${h4Trend} — needs Bullish trend for BUY setup`,
         },
         {
           label: 'H1 Bullish Structure',
           pass: conditions[1],
           reason: conditions[1]
-            ? `H1 internal structure is Bullish`
+            ? 'H1 internal structure is Bullish'
             : `H1 structure is ${h1Struct} — needs Bullish for BUY confluence`,
         },
         {
-          label: 'M15 Order Block',
+          label: 'OB / FVG Zone',
           pass: conditions[2],
           reason: conditions[2]
-            ? `Bullish Order Block detected on M15`
-            : od.ob
-              ? `${od.ob.type} found — needs Bullish OB for BUY entry zone`
-              : `No Order Block detected on M15`,
+            ? `Bullish structure zone confirmed (${obLabel ?? 'FVG'})`
+            : obLabel
+              ? `${obLabel} found — needs Bullish OB or Bullish FVG for BUY zone`
+              : 'No Bullish OB or Bullish FVG detected on this timeframe',
         },
         {
-          label: 'M5 Liquidity Sweep',
+          label: 'Liquidity Sweep',
           pass: conditions[3],
           reason: conditions[3]
-            ? `Sell-side liquidity swept — bullish reversal conditions met`
+            ? 'Sell-side liquidity swept — bullish reversal conditions met'
             : od.liqSwept === 'BUY_SIDE'
-              ? `Buy-side swept (bearish signal) — needs sell-side liquidity sweep`
-              : `No liquidity sweep detected — needs sell-side sweep for BUY`,
+              ? 'Buy-side swept (bearish signal) — needs sell-side sweep for BUY'
+              : 'No liquidity sweep detected in recent candles — needs sell-side sweep for BUY',
         },
         {
-          label: 'M1 Entry Confirmation',
+          label: 'Entry Confirmation',
           pass: conditions[4],
           reason: conditions[4]
-            ? `Last candle is bullish — entry signal confirmed for BUY`
-            : `Last candle is bearish — needs bullish confirmation candle`,
+            ? 'Last candle is bullish — entry signal confirmed for BUY'
+            : 'Last candle is bearish — needs bullish confirmation candle',
         },
       ];
 
   const failedRows = rows.filter(r => !r.pass);
-  const isNoTrade = signal.signal === 'NO TRADE';
+  const passedCount = rows.filter(r => r.pass).length;
 
   const headerColor =
     signal.signal === 'BUY'
@@ -152,12 +154,15 @@ export function SignalDecisionPanel({ signal }: SignalDecisionPanelProps) {
         onClick={() => setOpen(v => !v)}
         className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/20 transition-colors text-left"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
             Signal Decision Breakdown
           </span>
           <span className={cn('text-xs font-bold', headerColor)}>
             — {signal.signal}
+          </span>
+          <span className="text-xs text-muted-foreground font-mono">
+            ({passedCount}/5)
           </span>
         </div>
         {open ? (
@@ -201,16 +206,19 @@ export function SignalDecisionPanel({ signal }: SignalDecisionPanelProps) {
             </div>
           </div>
 
-          {isNoTrade && failedRows.length > 0 && (
+          {failedRows.length > 0 && (
             <div className="mt-4 rounded-lg bg-zinc-800/50 border border-zinc-700/40 px-4 py-3">
               <div className="text-xs font-bold text-zinc-300 uppercase tracking-wider mb-2">
-                Why No Trade
+                Rejected Because
               </div>
               <ul className="space-y-1.5">
                 {failedRows.map(r => (
                   <li key={r.label} className="flex items-start gap-2 text-xs text-zinc-400">
                     <XCircle className="w-3.5 h-3.5 text-red-400/70 flex-shrink-0 mt-0.5" />
-                    <span><span className="text-zinc-300 font-medium">{r.label}:</span> {r.reason}</span>
+                    <span>
+                      <span className="text-zinc-300 font-medium">{r.label}:</span>{' '}
+                      {r.reason}
+                    </span>
                   </li>
                 ))}
               </ul>

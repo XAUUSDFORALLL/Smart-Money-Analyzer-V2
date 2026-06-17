@@ -204,7 +204,7 @@ export default function Analyzer() {
       </div>
 
       {/* Mode Toggle */}
-      <div className="flex gap-1 rounded-xl border border-border bg-muted/30 p-1 max-w-xs">
+      <div className="flex gap-1 rounded-xl border border-border bg-muted/30 p-1 w-full max-w-xs">
         <button
           onClick={() => setMode('single')}
           className={cn(
@@ -453,21 +453,25 @@ export default function Analyzer() {
             <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
               3. Timeframe
             </label>
-            <div className="grid grid-cols-5 gap-1 sm:gap-1.5" data-testid="timeframe-selector">
+            <div
+              className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
+              style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}
+              data-testid="timeframe-selector"
+            >
               {TIMEFRAMES.map(tf => (
                 <button
                   key={tf}
                   onClick={() => setTimeframe(tf)}
                   data-testid={`tf-${tf}`}
                   className={cn(
-                    'flex flex-col items-center py-2 px-0.5 sm:px-1 rounded-lg border text-xs font-mono font-semibold transition-all duration-150',
+                    'flex flex-col items-center flex-shrink-0 py-2 px-3 rounded-lg border text-xs font-mono font-semibold transition-all duration-150 min-w-[52px]',
                     timeframe === tf
                       ? 'bg-primary/10 border-primary/40 text-primary'
                       : 'border-border text-muted-foreground hover:border-primary/30 hover:text-foreground hover:bg-muted/40'
                   )}
                 >
                   <span>{tf}</span>
-                  <span className="text-[8px] sm:text-[9px] font-normal opacity-70 mt-0.5 text-center leading-tight">{TF_LABELS[tf]}</span>
+                  <span className="text-[9px] font-normal opacity-70 mt-0.5 text-center leading-tight">{TF_LABELS[tf]}</span>
                 </button>
               ))}
             </div>

@@ -444,10 +444,19 @@ function detectFVGs(candles: Candle[]): FVG[] {
 // ─────────────────────────────────────────────────────────────────
 
 function detectOrderBlock(candles: Candle[], bos: BOSResult): OrderBlock | null {
-  if (!bos.detected || candles.length < 5) return null;
-  const start = Math.max(0, candles.length - 16);
+  if (candles.length < 5) return null;
+  const start = Math.max(0, candles.length - 20);
 
-  if (bos.type === 'Bullish') {
+  // Determine scan direction: prefer confirmed BOS direction;
+  // fallback to majority color of the last 5 candles so OBs are
+  // detected even before BOS has printed.
+  const recentBull = candles.slice(-5).filter(c =>  c.isBullish).length;
+  const recentBear = candles.slice(-5).filter(c => !c.isBullish).length;
+  const direction: 'Bullish' | 'Bearish' = bos.detected
+    ? bos.type
+    : recentBull >= recentBear ? 'Bullish' : 'Bearish';
+
+  if (direction === 'Bullish') {
     for (let i = candles.length - 2; i >= start; i--) {
       if (!candles[i].isBullish) {
         const c = candles[i];
@@ -505,9 +514,11 @@ function detectLiquidity(candles: Candle[], struct: StructureResult): LiquidityM
   });
 
   // Sweep detection: wick exceeds level, close returns inside
+  // Widened from last 5 to last 12 candles — sweeps often occur
+  // earlier in the setup, before the entry candle forms.
   let swept: LiquidityMap['swept'] = 'NONE';
   const n = candles.length;
-  outer: for (let i = Math.max(0, n - 5); i < n - 1; i++) {
+  outer: for (let i = Math.max(0, n - 12); i < n - 1; i++) {
     const c = candles[i];
     for (const lvl of buySide) {
       if (c.high > lvl && c.close < lvl) { swept = 'BUY_SIDE'; break outer; }
@@ -582,16 +593,24 @@ function buildConfluence(candles: Candle[]): Confluence {
 
   const lastC = candles[n - 1];
 
-  // ── BUY confluence: all 5 conditions must align ──
+  // ── BUY confluence: 5 conditions ──
   // 1. H4 bullish structure (HH + HL)
   // 2. H1 bullish structure
-  // 3. M15 bullish order block present
+  // 3. Bullish structure zone: Bullish OB OR Bullish FVG (either counts)
   // 4. M5 sell-side liquidity swept (buy stops taken, reversal imminent)
   // 5. M1 confirmation: last candle is bullish
+  const bullishStructureZone =
+    ob?.type === 'Bullish OB' ||
+    fvgs.some(f => f.type === 'Bullish');
+
+  const bearishStructureZone =
+    ob?.type === 'Bearish OB' ||
+    fvgs.some(f => f.type === 'Bearish');
+
   const buyConditions = [
     h4Struct.trend === 'Bullish',
     h1Struct.trend === 'Bullish',
-    ob?.type === 'Bullish OB',
+    bullishStructureZone,
     m5Liq.swept === 'SELL_SIDE' || liq.swept === 'SELL_SIDE',
     lastC.isBullish,
   ];
@@ -600,7 +619,7 @@ function buildConfluence(candles: Candle[]): Confluence {
   const sellConditions = [
     h4Struct.trend === 'Bearish',
     h1Struct.trend === 'Bearish',
-    ob?.type === 'Bearish OB',
+    bearishStructureZone,
     m5Liq.swept === 'BUY_SIDE' || liq.swept === 'BUY_SIDE',
     !lastC.isBullish,
   ];
@@ -1148,7 +1167,13 @@ export async function analyzeMultiTimeframe(
     : m1UpperWick > m1Body * 1.5;
   const m1Engulfing   = prevM1 !== null &&
     m1Body > Math.abs(prevM1.close - prevM1.open) * 1.5;
-  const m1Confirm     = m1Range > 0 && m1Body > m1Range * 0.3;
+  // Relaxed: body > 30% of range OR rejection wick OR engulfing pattern
+  // Small-body candles with strong rejection are still valid entry signals.
+  const m1Confirm     = m1Range > 0 && (
+    m1Body > m1Range * 0.3 ||
+    m1Rejection ||
+    m1Engulfing
+  );
 
   const m1Ready = m1Confirm && (m1Rejection || m1Engulfing ||
     (lastM1.isBullish ? m1Struct.trend !== 'Bearish' : m1Struct.trend !== 'Bullish'));
@@ -1183,9 +1208,12 @@ export async function analyzeMultiTimeframe(
   const sellScore = Object.values(sellConditions).filter(Boolean).length;
 
   let signal: SignalType;
-  if      (buyScore  === 5) signal = 'BUY';
-  else if (sellScore === 5) signal = 'SELL';
-  else                      signal = 'NO TRADE';
+  // Lowered from requiring all 5/5 to 4/5 with directional dominance.
+  // A single missed condition (e.g. borderline M1 candle) should not
+  // collapse a high-confluence 4-condition setup to NO TRADE.
+  if      (buyScore  >= 4 && buyScore  > sellScore) signal = 'BUY';
+  else if (sellScore >= 4 && sellScore > buyScore)  signal = 'SELL';
+  else                                               signal = 'NO TRADE';
 
   // ── Rejection Reasons ─────────────────────────────────────────────────
   const rejectionReasons: string[] = [];
