@@ -1,0 +1,281 @@
+UPGRADE EXISTING SMART MONEY ANALYZER V2.
+
+DO NOT REBUILD THE APPLICATION.
+
+DO NOT CHANGE EXISTING UI.
+
+DO NOT REMOVE ANY FEATURES.
+
+KEEP:
+
+- Dashboard
+- History
+- Overlay
+- Save Analysis
+- Mobile Responsive Layout
+- Canvas Layer System
+- Signal Cards
+
+====================================================
+
+NEW FEATURE
+
+MULTI TIMEFRAME SCREENSHOT ANALYSIS
+
+====================================================
+
+REQUIRED UPLOADS
+
+H1 Screenshot
+
+M15 Screenshot
+
+M5 Screenshot
+
+M1 Screenshot
+
+====================================================
+
+ANALYZE BUTTON
+
+Disabled until all screenshots are uploaded.
+
+====================================================
+
+ANALYSIS FLOW
+
+STEP 1
+
+Analyze H1
+
+Detect:
+
+Trend
+
+Swing High
+
+Swing Low
+
+BOS
+
+CHOCH
+
+Liquidity Target
+
+Output:
+
+Bullish
+Bearish
+Neutral
+
+====================================================
+
+STEP 2
+
+Analyze M15
+
+Detect:
+
+Order Block
+
+FVG
+
+Mitigation
+
+Key Level
+
+Output:
+
+Valid Setup
+Invalid Setup
+
+====================================================
+
+STEP 3
+
+Analyze M5
+
+Detect:
+
+Liquidity Sweep
+
+Liquidity Grab
+
+Reclaim
+
+SMT Confirmation
+
+Output:
+
+Bullish
+Bearish
+Neutral
+
+====================================================
+
+STEP 4
+
+Analyze M1
+
+Detect:
+
+Entry Confirmation
+
+Bullish Candle
+
+Bearish Candle
+
+Rejection
+
+Engulfing
+
+Output:
+
+Ready
+Not Ready
+
+====================================================
+
+BUY CONDITIONS
+
+H1 Bullish
+
+AND
+
+M15 Bullish OB
+
+AND
+
+M15 FVG Present
+
+AND
+
+M5 Sell Side Liquidity Sweep
+
+AND
+
+M1 Bullish Confirmation
+
+====================================================
+
+SELL CONDITIONS
+
+H1 Bearish
+
+AND
+
+M15 Bearish OB
+
+AND
+
+M15 FVG Present
+
+AND
+
+M5 Buy Side Liquidity Sweep
+
+AND
+
+M1 Bearish Confirmation
+
+====================================================
+
+SIGNAL DECISION DEBUG
+
+Display:
+
+H1 Bias
+
+PASS / FAIL
+
+M15 Order Block
+
+PASS / FAIL
+
+M15 FVG
+
+PASS / FAIL
+
+M5 Liquidity Sweep
+
+PASS / FAIL
+
+M1 Confirmation
+
+PASS / FAIL
+
+Buy Score
+
+Sell Score
+
+Final Signal
+
+====================================================
+
+REJECTION REASON
+
+If NO TRADE
+
+Display exact reason.
+
+Example:
+
+NO TRADE
+
+Reason:
+
+M15 Order Block not detected.
+
+M5 Liquidity Sweep not detected.
+
+M1 confirmation missing.
+
+====================================================
+
+CONFIDENCE
+
+Based only on detected structures.
+
+No random values.
+
+No image brightness scoring.
+
+No hash scoring.
+
+====================================================
+
+OVERLAY
+
+Add timeframe tabs.
+
+Allow viewing:
+
+H1 Overlay
+
+M15 Overlay
+
+M5 Overlay
+
+M1 Overlay
+
+without changing current overlay system.
+
+====================================================
+
+MOBILE
+
+Ensure:
+
+Pair selector scrolls correctly.
+
+Sidebar collapses to hamburger menu.
+
+No horizontal scrolling.
+
+Large upload buttons.
+
+====================================================
+
+DO NOT MODIFY EXISTING ANALYSIS ENGINE LOGIC.
+
+ONLY EXTEND IT TO MULTI TIMEFRAME CONFLUENCE.

@@ -438,10 +438,15 @@ function ColorLegend({ od }: { od: OverlayData }) {
 // ─── Main CanvasOverlay component ─────────────────────────────────────────────
 
 interface CanvasOverlayProps {
-  signal: TradeSignal;
+  // Single-chart mode: pass signal
+  signal?: TradeSignal;
+  // Multi-TF mode: pass imageDataUrl + overlayData directly
+  imageDataUrl?: string;
+  overlayData?: OverlayData;
+  headerLabel?: string;
 }
 
-export function CanvasOverlay({ signal }: CanvasOverlayProps) {
+export function CanvasOverlay({ signal, imageDataUrl: directImageUrl, overlayData: directOD, headerLabel }: CanvasOverlayProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef       = useRef<HTMLImageElement>(null);
   const canvasRef    = useRef<HTMLCanvasElement>(null);
@@ -454,7 +459,8 @@ export function CanvasOverlay({ signal }: CanvasOverlayProps) {
   const [dragStart, setDragStart]   = useState({ x: 0, y: 0 });
   const [imgLoaded, setImgLoaded]   = useState(false);
 
-  const od = signal.overlayData;
+  const resolvedImageUrl = signal?.imageDataUrl ?? directImageUrl ?? '';
+  const od = signal?.overlayData ?? directOD;
 
   // ── Resize canvas to match rendered image ────────────────────────────────
   const syncCanvas = useCallback(() => {
@@ -498,13 +504,13 @@ export function CanvasOverlay({ signal }: CanvasOverlayProps) {
     if (imgLoaded) redraw();
   }, [layers, imgLoaded, redraw]);
 
-  // ── Reset view when signal changes ───────────────────────────────────────
+  // ── Reset view when signal/image changes ─────────────────────────────────
   useEffect(() => {
     setScale(1);
     setPanX(0);
     setPanY(0);
     setImgLoaded(false);
-  }, [signal.id]);
+  }, [signal?.id, resolvedImageUrl]);
 
   // ── Zoom ─────────────────────────────────────────────────────────────────
   const handleWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
@@ -594,7 +600,7 @@ export function CanvasOverlay({ signal }: CanvasOverlayProps) {
         <div className="flex items-center gap-2">
           <Eye className="w-3.5 h-3.5 text-muted-foreground" />
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Chart Overlay
+            {headerLabel ?? 'Chart Overlay'}
           </span>
           {!od && (
             <span className="text-xs text-amber-400">(No overlay data — re-analyze to enable)</span>
@@ -643,7 +649,7 @@ export function CanvasOverlay({ signal }: CanvasOverlayProps) {
         <div style={{ transform, transformOrigin: '0 0', willChange: 'transform' }}>
           <img
             ref={imgRef}
-            src={signal.imageDataUrl}
+            src={resolvedImageUrl}
             alt="Analyzed chart"
             className="w-full block"
             style={{ display: 'block', userSelect: 'none', WebkitUserSelect: 'none' } as React.CSSProperties}

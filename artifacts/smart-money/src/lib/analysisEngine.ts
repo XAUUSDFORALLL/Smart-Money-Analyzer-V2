@@ -2,6 +2,8 @@ import type {
   Timeframe, SignalType, ConfidenceBreakdown,
   H4Analysis, H1Analysis, M15Analysis, M5Analysis, M1Analysis,
   SwingAnalysis, TradeSignal, OverlayData,
+  H1TFResult, M15TFResult, M5TFResult, M1TFResult,
+  MultiTFBuyConditions, MultiTFSellConditions, MultiTFSignal,
 } from './types';
 
 // ─────────────────────────────────────────────────────────────────
@@ -935,5 +937,302 @@ export async function analyzeChart(
     imageDataUrl,
     analyzedAt: new Date().toISOString(),
     overlayData,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Multi-Timeframe Screenshot Analysis
+// Analyzes 4 separate screenshots (H1, M15, M5, M1) and combines
+// their signals into a single trade decision.
+// ─────────────────────────────────────────────────────────────────
+
+function buildTFOverlayData(
+  candles: Candle[],
+  struct: StructureResult,
+  bos: BOSResult,
+  choch: BOSResult,
+  fvgs: FVG[],
+  ob: OrderBlock | null,
+  liq: LiquidityMap,
+  sr: { support: number[]; resistance: number[] },
+  pdz: PDZ,
+  chartWidthPx: number,
+  estimatedCandleCount: number,
+  signal: SignalType = 'NO TRADE',
+  buyScore = 0,
+  sellScore = 0,
+): OverlayData {
+  const eq = pdz.equilibrium;
+  return {
+    totalCandles:       candles.length,
+    swingHighs:         struct.swingHighs.map(s => ({ index: s.index, price: s.price, type: s.type })),
+    swingLows:          struct.swingLows.map(s  => ({ index: s.index, price: s.price, type: s.type })),
+    bosDetected:        bos.detected,
+    bosType:            bos.type,
+    bosLevel:           bos.level,
+    chochDetected:      choch.detected,
+    chochType:          choch.type,
+    chochLevel:         choch.level,
+    fvgs:               fvgs.map(f => ({ type: f.type, high: f.high, low: f.low, index: f.index })),
+    ob:                 ob ? { type: ob.type, high: ob.high, low: ob.low, index: ob.index } : null,
+    liqBuySide:         liq.buySide,
+    liqSellSide:        liq.sellSide,
+    liqSwept:           liq.swept,
+    srResistance:       sr.resistance,
+    srSupport:          sr.support,
+    pdzPremium:         pdz.premium,
+    pdzEquilibrium:     pdz.equilibrium,
+    pdzDiscount:        pdz.discount,
+    entryRel:           ob ? ob.midpoint : eq,
+    slRel:              eq - 0.03,
+    tp1Rel:             eq + 0.04,
+    tp2Rel:             eq + 0.08,
+    signal,
+    buyScore,
+    sellScore,
+    chartWidthPx,
+    estimatedCandleCount,
+    detectionRatio:     estimatedCandleCount > 0
+      ? Math.round((candles.length / estimatedCandleCount) * 100) / 100 : 0,
+    buyConditions:      [false, false, false, false, false],
+    sellConditions:     [false, false, false, false, false],
+  };
+}
+
+export async function analyzeMultiTimeframe(
+  files: { h1: File; m15: File; m5: File; m1: File },
+  pair: string,
+): Promise<MultiTFSignal> {
+  // Load all 4 images + data URLs in parallel
+  const [h1Px, m15Px, m5Px, m1Px, h1Url, m15Url, m5Url, m1Url] = await Promise.all([
+    loadImagePixels(files.h1),
+    loadImagePixels(files.m15),
+    loadImagePixels(files.m5),
+    loadImagePixels(files.m1),
+    fileToDataUrl(files.h1),
+    fileToDataUrl(files.m15),
+    fileToDataUrl(files.m5),
+    fileToDataUrl(files.m1),
+  ]);
+
+  // ── H1: Trend, Swing H/L, BOS, CHoCH, Liquidity Targets ──────────────
+  const { candles: h1C, chartWidthPx: h1W, estimatedCandleCount: h1Est } =
+    detectCandles(h1Px.data, h1Px.width, h1Px.height);
+  if (h1C.length < 6) throw new Error('QUALITY_TOO_LOW');
+
+  const h1Struct  = analyzeStructure(h1C);
+  const h1Bos     = detectBOS(h1C, h1Struct);
+  const h1Choch   = detectCHOCH(h1C, h1Struct);
+  const h1Liq     = detectLiquidity(h1C, h1Struct);
+  const h1Sr      = detectSR(h1Struct);
+  const h1Pdz     = calcPDZ(h1C);
+  const h1Fvgs    = detectFVGs(h1C);
+  const h1Ob      = detectOrderBlock(h1C, h1Bos);
+
+  const h1Bias: 'Bullish' | 'Bearish' | 'Neutral' =
+    h1Struct.trend === 'Bullish' ? 'Bullish' :
+    h1Struct.trend === 'Bearish' ? 'Bearish' : 'Neutral';
+
+  const h1TF: H1TFResult = {
+    bias:                 h1Bias,
+    trend:                h1Struct.trend,
+    bosDetected:          h1Bos.detected,
+    chochDetected:        h1Choch.detected,
+    swingHighCount:       h1Struct.swingHighs.length,
+    swingLowCount:        h1Struct.swingLows.length,
+    liquidityTargetCount: h1Liq.buySide.length + h1Liq.sellSide.length,
+    imageDataUrl:         h1Url,
+    overlayData:          buildTFOverlayData(h1C, h1Struct, h1Bos, h1Choch, h1Fvgs, h1Ob, h1Liq, h1Sr, h1Pdz, h1W, h1Est),
+  };
+
+  // ── M15: Order Block, FVG, Mitigation, Key Level ──────────────────────
+  const { candles: m15C, chartWidthPx: m15W, estimatedCandleCount: m15Est } =
+    detectCandles(m15Px.data, m15Px.width, m15Px.height);
+  if (m15C.length < 6) throw new Error('QUALITY_TOO_LOW');
+
+  const m15Struct  = analyzeStructure(m15C);
+  const m15Bos     = detectBOS(m15C, m15Struct);
+  const m15Choch   = detectCHOCH(m15C, m15Struct);
+  const m15Fvgs    = detectFVGs(m15C);
+  const m15Ob      = detectOrderBlock(m15C, m15Bos);
+  const m15Liq     = detectLiquidity(m15C, m15Struct);
+  const m15Sr      = detectSR(m15Struct);
+  const m15Pdz     = calcPDZ(m15C);
+
+  const lastM15         = m15C[m15C.length - 1];
+  const m15OBDetected   = m15Ob !== null;
+  const m15FVGDetected  = m15Fvgs.length > 0;
+  const m15Mitigation   = m15Ob !== null &&
+    lastM15.low <= m15Ob.high && lastM15.high >= m15Ob.low;
+  const m15KeyLevel     = m15Sr.resistance.length > 0 || m15Sr.support.length > 0;
+
+  const m15TF: M15TFResult = {
+    setup:              (m15OBDetected || m15FVGDetected) ? 'Valid Setup' : 'Invalid Setup',
+    orderBlockDetected: m15OBDetected,
+    orderBlockType:     m15Ob?.type ?? null,
+    fvgDetected:        m15FVGDetected,
+    mitigationDetected: m15Mitigation,
+    keyLevelDetected:   m15KeyLevel,
+    imageDataUrl:       m15Url,
+    overlayData:        buildTFOverlayData(m15C, m15Struct, m15Bos, m15Choch, m15Fvgs, m15Ob, m15Liq, m15Sr, m15Pdz, m15W, m15Est),
+  };
+
+  // ── M5: Liquidity Sweep/Grab, Reclaim, SMT ────────────────────────────
+  const { candles: m5C, chartWidthPx: m5W, estimatedCandleCount: m5Est } =
+    detectCandles(m5Px.data, m5Px.width, m5Px.height);
+  if (m5C.length < 6) throw new Error('QUALITY_TOO_LOW');
+
+  const m5Struct  = analyzeStructure(m5C);
+  const m5Bos     = detectBOS(m5C, m5Struct);
+  const m5Choch   = detectCHOCH(m5C, m5Struct);
+  const m5Liq     = detectLiquidity(m5C, m5Struct);
+  const m5Fvgs    = detectFVGs(m5C);
+  const m5Ob      = detectOrderBlock(m5C, m5Bos);
+  const m5Sr      = detectSR(m5Struct);
+  const m5Pdz     = calcPDZ(m5C);
+
+  const m5SweepSide   = m5Liq.swept;
+  const m5LiqSweep    = m5SweepSide !== 'NONE';
+  const m5SmtScore    = [
+    m5Struct.hasHH || m5Struct.hasHL || m5Struct.hasLH || m5Struct.hasLL,
+    m5Bos.detected,
+    m5LiqSweep,
+    m5Fvgs.length > 0,
+  ].filter(Boolean).length;
+
+  let m5Direction: 'Bullish' | 'Bearish' | 'Neutral';
+  if      (m5SweepSide === 'SELL_SIDE') m5Direction = 'Bullish';
+  else if (m5SweepSide === 'BUY_SIDE')  m5Direction = 'Bearish';
+  else m5Direction = m5Struct.trend === 'Sideways' ? 'Neutral' : m5Struct.trend;
+
+  const m5Reclaim = m5LiqSweep && (
+    (m5SweepSide === 'SELL_SIDE' && m5Struct.trend !== 'Bearish') ||
+    (m5SweepSide === 'BUY_SIDE'  && m5Struct.trend !== 'Bullish')
+  );
+
+  const m5TF: M5TFResult = {
+    direction:              m5Direction,
+    liquiditySweepDetected: m5LiqSweep,
+    liquidityGrabDetected:  m5LiqSweep,
+    reclaimDetected:        m5Reclaim,
+    smtConfirmation:        m5SmtScore >= 2,
+    sweepSide:              m5SweepSide,
+    imageDataUrl:           m5Url,
+    overlayData:            buildTFOverlayData(m5C, m5Struct, m5Bos, m5Choch, m5Fvgs, m5Ob, m5Liq, m5Sr, m5Pdz, m5W, m5Est),
+  };
+
+  // ── M1: Entry Confirmation, Candle Pattern ────────────────────────────
+  const { candles: m1C, chartWidthPx: m1W, estimatedCandleCount: m1Est } =
+    detectCandles(m1Px.data, m1Px.width, m1Px.height);
+  if (m1C.length < 6) throw new Error('QUALITY_TOO_LOW');
+
+  const m1Struct = analyzeStructure(m1C);
+  const m1Bos    = detectBOS(m1C, m1Struct);
+  const m1Choch  = detectCHOCH(m1C, m1Struct);
+  const m1Fvgs   = detectFVGs(m1C);
+  const m1Ob     = detectOrderBlock(m1C, m1Bos);
+  const m1Liq    = detectLiquidity(m1C, m1Struct);
+  const m1Sr     = detectSR(m1Struct);
+  const m1Pdz    = calcPDZ(m1C);
+
+  const lastM1  = m1C[m1C.length - 1];
+  const prevM1  = m1C.length >= 2 ? m1C[m1C.length - 2] : null;
+
+  const m1Body      = Math.abs(lastM1.close - lastM1.open);
+  const m1Range     = lastM1.high - lastM1.low;
+  const m1UpperWick = lastM1.high - Math.max(lastM1.open, lastM1.close);
+  const m1LowerWick = Math.min(lastM1.open, lastM1.close) - lastM1.low;
+
+  const m1Rejection   = lastM1.isBullish
+    ? m1LowerWick > m1Body * 1.5
+    : m1UpperWick > m1Body * 1.5;
+  const m1Engulfing   = prevM1 !== null &&
+    m1Body > Math.abs(prevM1.close - prevM1.open) * 1.5;
+  const m1Confirm     = m1Range > 0 && m1Body > m1Range * 0.3;
+
+  const m1Ready = m1Confirm && (m1Rejection || m1Engulfing ||
+    (lastM1.isBullish ? m1Struct.trend !== 'Bearish' : m1Struct.trend !== 'Bullish'));
+
+  const m1TF: M1TFResult = {
+    readiness:          m1Ready ? 'Ready' : 'Not Ready',
+    entryConfirmation:  m1Confirm,
+    lastCandleBullish:  lastM1.isBullish,
+    rejectionDetected:  m1Rejection,
+    engulfingDetected:  m1Engulfing,
+    imageDataUrl:       m1Url,
+    overlayData:        buildTFOverlayData(m1C, m1Struct, m1Bos, m1Choch, m1Fvgs, m1Ob, m1Liq, m1Sr, m1Pdz, m1W, m1Est),
+  };
+
+  // ── Signal Decision ───────────────────────────────────────────────────
+  const buyConditions: MultiTFBuyConditions = {
+    h1Bullish:            h1TF.bias === 'Bullish',
+    m15BullishOB:         m15TF.orderBlockType === 'Bullish OB',
+    m15FVGPresent:        m15TF.fvgDetected,
+    m5SellSideSweep:      m5TF.sweepSide === 'SELL_SIDE',
+    m1BullishConfirmation:m1TF.lastCandleBullish && m1TF.entryConfirmation,
+  };
+  const sellConditions: MultiTFSellConditions = {
+    h1Bearish:            h1TF.bias === 'Bearish',
+    m15BearishOB:         m15TF.orderBlockType === 'Bearish OB',
+    m15FVGPresent:        m15TF.fvgDetected,
+    m5BuySideSweep:       m5TF.sweepSide === 'BUY_SIDE',
+    m1BearishConfirmation:!m1TF.lastCandleBullish && m1TF.entryConfirmation,
+  };
+
+  const buyScore  = Object.values(buyConditions).filter(Boolean).length;
+  const sellScore = Object.values(sellConditions).filter(Boolean).length;
+
+  let signal: SignalType;
+  if      (buyScore  === 5) signal = 'BUY';
+  else if (sellScore === 5) signal = 'SELL';
+  else                      signal = 'NO TRADE';
+
+  // ── Rejection Reasons ─────────────────────────────────────────────────
+  const rejectionReasons: string[] = [];
+  if (signal === 'NO TRADE') {
+    const useBuy = buyScore >= sellScore;
+    if (useBuy) {
+      if (!buyConditions.h1Bullish)
+        rejectionReasons.push(`H1 bias is ${h1TF.bias} — needs Bullish.`);
+      if (!buyConditions.m15BullishOB)
+        rejectionReasons.push(`M15 Order Block not detected${m15TF.orderBlockType ? ` (found: ${m15TF.orderBlockType})` : ''}.`);
+      if (!buyConditions.m15FVGPresent)
+        rejectionReasons.push('M15 FVG not present.');
+      if (!buyConditions.m5SellSideSweep)
+        rejectionReasons.push(`M5 Sell-side liquidity sweep not detected${m5TF.sweepSide !== 'NONE' ? ` (found: ${m5TF.sweepSide === 'BUY_SIDE' ? 'Buy-side swept' : ''})` : ''}.`);
+      if (!buyConditions.m1BullishConfirmation)
+        rejectionReasons.push(!m1TF.entryConfirmation
+          ? 'M1 confirmation missing — no clear entry candle.'
+          : 'M1 last candle is bearish — needs bullish confirmation.');
+    } else {
+      if (!sellConditions.h1Bearish)
+        rejectionReasons.push(`H1 bias is ${h1TF.bias} — needs Bearish.`);
+      if (!sellConditions.m15BearishOB)
+        rejectionReasons.push(`M15 Order Block not detected${m15TF.orderBlockType ? ` (found: ${m15TF.orderBlockType})` : ''}.`);
+      if (!sellConditions.m15FVGPresent)
+        rejectionReasons.push('M15 FVG not present.');
+      if (!sellConditions.m5BuySideSweep)
+        rejectionReasons.push(`M5 Buy-side liquidity sweep not detected${m5TF.sweepSide !== 'NONE' ? ` (found: ${m5TF.sweepSide === 'SELL_SIDE' ? 'Sell-side swept' : ''})` : ''}.`);
+      if (!sellConditions.m1BearishConfirmation)
+        rejectionReasons.push(!m1TF.entryConfirmation
+          ? 'M1 confirmation missing — no clear entry candle.'
+          : 'M1 last candle is bullish — needs bearish confirmation.');
+    }
+  }
+
+  return {
+    id:               crypto.randomUUID(),
+    pair,
+    analyzedAt:       new Date().toISOString(),
+    h1:               h1TF,
+    m15:              m15TF,
+    m5:               m5TF,
+    m1:               m1TF,
+    signal,
+    buyScore,
+    sellScore,
+    buyConditions,
+    sellConditions,
+    rejectionReasons,
   };
 }

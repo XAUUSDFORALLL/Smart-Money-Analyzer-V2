@@ -122,6 +122,84 @@ export interface OverlayData {
   sellConditions: [boolean, boolean, boolean, boolean, boolean];
 }
 
+// ─── Multi-Timeframe Screenshot Analysis ─────────────────────────────────────
+
+export interface H1TFResult {
+  bias: 'Bullish' | 'Bearish' | 'Neutral';
+  trend: 'Bullish' | 'Bearish' | 'Sideways';
+  bosDetected: boolean;
+  chochDetected: boolean;
+  swingHighCount: number;
+  swingLowCount: number;
+  liquidityTargetCount: number;
+  imageDataUrl: string;
+  overlayData: OverlayData;
+}
+
+export interface M15TFResult {
+  setup: 'Valid Setup' | 'Invalid Setup';
+  orderBlockDetected: boolean;
+  orderBlockType: 'Bullish OB' | 'Bearish OB' | null;
+  fvgDetected: boolean;
+  mitigationDetected: boolean;
+  keyLevelDetected: boolean;
+  imageDataUrl: string;
+  overlayData: OverlayData;
+}
+
+export interface M5TFResult {
+  direction: 'Bullish' | 'Bearish' | 'Neutral';
+  liquiditySweepDetected: boolean;
+  liquidityGrabDetected: boolean;
+  reclaimDetected: boolean;
+  smtConfirmation: boolean;
+  sweepSide: 'NONE' | 'BUY_SIDE' | 'SELL_SIDE';
+  imageDataUrl: string;
+  overlayData: OverlayData;
+}
+
+export interface M1TFResult {
+  readiness: 'Ready' | 'Not Ready';
+  entryConfirmation: boolean;
+  lastCandleBullish: boolean;
+  rejectionDetected: boolean;
+  engulfingDetected: boolean;
+  imageDataUrl: string;
+  overlayData: OverlayData;
+}
+
+export interface MultiTFBuyConditions {
+  h1Bullish: boolean;
+  m15BullishOB: boolean;
+  m15FVGPresent: boolean;
+  m5SellSideSweep: boolean;
+  m1BullishConfirmation: boolean;
+}
+
+export interface MultiTFSellConditions {
+  h1Bearish: boolean;
+  m15BearishOB: boolean;
+  m15FVGPresent: boolean;
+  m5BuySideSweep: boolean;
+  m1BearishConfirmation: boolean;
+}
+
+export interface MultiTFSignal {
+  id: string;
+  pair: string;
+  analyzedAt: string;
+  h1: H1TFResult;
+  m15: M15TFResult;
+  m5: M5TFResult;
+  m1: M1TFResult;
+  signal: SignalType;
+  buyScore: number;
+  sellScore: number;
+  buyConditions: MultiTFBuyConditions;
+  sellConditions: MultiTFSellConditions;
+  rejectionReasons: string[];
+}
+
 // ─── Main trade signal ────────────────────────────────────────────────────────
 
 export interface TradeSignal {
