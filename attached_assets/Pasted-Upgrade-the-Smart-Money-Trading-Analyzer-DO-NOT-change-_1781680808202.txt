@@ -1,0 +1,237 @@
+Upgrade the Smart Money Trading Analyzer.
+
+DO NOT change any analysis logic.
+
+DO NOT modify signal generation.
+
+DO NOT change existing UI design.
+
+ONLY add debugging visibility and improve mobile responsiveness.
+
+==================================================
+1. SIGNAL DECISION DEBUG
+==================================================
+
+After every analysis display a new section:
+
+SIGNAL DECISION BREAKDOWN
+
+Show:
+
+H4 Bullish:
+PASS / FAIL
+
+Reason:
+<exact reason>
+
+H1 Bullish:
+PASS / FAIL
+
+Reason:
+<exact reason>
+
+M15 Order Block:
+PASS / FAIL
+
+Reason:
+<exact reason>
+
+M5 Liquidity Sweep:
+PASS / FAIL
+
+Reason:
+<exact reason>
+
+M1 Entry Confirmation:
+PASS / FAIL
+
+Reason:
+<exact reason>
+
+BUY SCORE:
+x / 5
+
+SELL SCORE:
+x / 5
+
+FINAL SIGNAL:
+BUY / SELL / NO TRADE
+
+If signal is rejected, display:
+
+WHY NO TRADE:
+
+• Condition 1 failed
+• Condition 2 failed
+• Condition 3 failed
+
+Show exact rejection reasons.
+
+==================================================
+2. CHART DETECTION DEBUG
+==================================================
+
+Add a collapsible Debug Panel.
+
+Display:
+
+Candles Detected
+Estimated Candles
+Detection Ratio
+
+Swing High Count
+Swing Low Count
+
+BOS Detected
+CHOCH Detected
+
+FVG Count
+Order Block Count
+
+Buy Side Liquidity Count
+Sell Side Liquidity Count
+
+Support Levels Count
+Resistance Levels Count
+
+==================================================
+3. MOBILE RESPONSIVENESS
+==================================================
+
+Make the entire application mobile-first.
+
+Support:
+
+• Android
+• iPhone
+• iPad
+• Tablets
+• Small screens
+
+Requirements:
+
+No horizontal scrolling.
+
+Cards stack vertically.
+
+All tables become responsive.
+
+All analysis cards fit screen width.
+
+Text never overflows.
+
+Overlay scales correctly.
+
+Debug panel scales correctly.
+
+==================================================
+4. SIDEBAR MOBILE MENU
+==================================================
+
+Desktop:
+
+Keep existing sidebar.
+
+Mobile:
+
+Replace sidebar with hamburger menu.
+
+Requirements:
+
+Top navigation bar.
+
+Hamburger icon on left.
+
+Open/close animation.
+
+Menu contains:
+
+Dashboard
+Analyzer
+History
+
+Menu closes automatically after navigation.
+
+==================================================
+5. PAIR SELECTOR MOBILE FIX
+==================================================
+
+Current pair selector must work on:
+
+Mobile
+Tablet
+Desktop
+
+Requirements:
+
+Dropdown scrollable.
+
+Searchable pair list.
+
+Sticky search input.
+
+Grouped pairs remain visible.
+
+Forex Majors
+Forex Minors
+Metals
+Indices
+Crypto
+
+Long lists must scroll vertically.
+
+No content cut off.
+
+No horizontal overflow.
+
+==================================================
+6. ANALYSIS RESULT CARD MOBILE
+==================================================
+
+BUY / SELL / NO TRADE card must be responsive.
+
+Show:
+
+Signal
+Confidence
+Entry
+SL
+TP1
+TP2
+RR
+
+On mobile:
+
+Each value stacks vertically.
+
+Large touch-friendly spacing.
+
+==================================================
+7. HISTORY PAGE MOBILE
+==================================================
+
+History cards responsive.
+
+Search bar full width.
+
+Filters stack vertically.
+
+Cards use full screen width.
+
+==================================================
+8. KEEP EXISTING LOGIC
+==================================================
+
+Do not modify:
+
+analysisEngine.ts logic
+signal generation logic
+confidence scoring logic
+
+Only:
+
+Expose decision process
+Expose debug information
+Improve mobile and tablet UX
+Improve pair selector usability
+Add hamburger navigation

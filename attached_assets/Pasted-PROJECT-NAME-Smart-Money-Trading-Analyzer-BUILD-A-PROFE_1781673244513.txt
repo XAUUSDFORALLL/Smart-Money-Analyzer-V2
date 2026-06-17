@@ -1,0 +1,271 @@
+PROJECT NAME:
+Smart Money Trading Analyzer
+
+BUILD A PROFESSIONAL WEB APPLICATION.
+
+STACK:
+
+* React
+* Vite
+* Tailwind CSS
+* JavaScript
+* No paid API
+* No OpenAI API
+* No external AI services
+* Deployable on Replit Free
+
+OBJECTIVE:
+
+Create a trading analysis platform that analyzes uploaded chart screenshots from TradingView, MT4, and MT5.
+
+The system must work as a Smart Money Concept analysis assistant.
+
+The user uploads a chart screenshot and manually selects the timeframe.
+
+SUPPORTED TIMEFRAMES:
+
+* H4
+* H1
+* M15
+* M5
+* M1
+
+ANALYSIS METHODS:
+
+1. Support and Resistance
+2. ICT Concepts
+3. Smart Money Concepts
+4. Quarter Theory
+5. SMT Divergence
+6. Fair Value Gap
+7. Order Block
+8. Liquidity Sweep
+9. IDM
+10. BOS
+11. CHOCH
+12. Premium and Discount Zones
+13. Swing High
+14. Swing Low
+15. Key Levels
+
+SYSTEM FLOW:
+
+Upload Screenshot
+↓
+Select Pair
+↓
+Select Timeframe
+↓
+Analyze
+↓
+Generate Trading Setup
+
+USER INTERFACE:
+
+Modern dark theme.
+
+Trading dashboard style.
+
+Responsive on:
+
+* Mobile
+* Tablet
+* Desktop
+
+Use sidebar on desktop.
+
+Use hamburger menu on mobile.
+
+ANALYSIS STRUCTURE:
+
+H4 = Macro Bias
+
+Return:
+
+* Trend
+* Market Direction
+* Premium Zone
+* Discount Zone
+* Liquidity Target
+* Major Resistance
+* Major Support
+
+H1 = Structure
+
+Return:
+
+* BOS
+* CHOCH
+* IDM
+* Liquidity Areas
+* Internal Structure
+
+M15 = Setup
+
+Return:
+
+* Order Block
+* FVG
+* Mitigation Area
+* Entry Zone
+
+M5 = Confirmation
+
+Return:
+
+* SMT
+* Liquidity Grab
+* Reclaim
+* Confirmation Direction
+
+M1 = Entry
+
+Return:
+
+* Entry Price
+* Stop Loss
+* TP1
+* TP2
+
+TRADING OUTPUT:
+
+Signal Type:
+
+* BUY
+* SELL
+* NO TRADE
+
+Return:
+
+Pair:
+Direction:
+Confidence:
+Entry:
+SL:
+TP1:
+TP2:
+RR Ratio:
+
+SWING ANALYSIS:
+
+Return:
+
+Swing High:
+Swing Low:
+Swing Entry Zone:
+Swing SL:
+Swing TP1:
+Swing TP2:
+
+CONFIDENCE SCORING:
+
+100 Point System
+
++15 BOS
++15 CHOCH
++15 FVG
++15 Order Block
++10 Liquidity Sweep
++10 IDM
++10 SMT
++10 Key Level
+
+Display confidence:
+
+0-50 Weak
+51-75 Moderate
+76-100 Strong
+
+FEATURES:
+
+Dashboard
+
+Upload History
+
+Analysis History
+
+Save Analysis
+
+Delete Analysis
+
+Search Analysis
+
+Filter By Pair
+
+Filter By Date
+
+LOCAL STORAGE:
+
+Store everything using browser localStorage.
+
+No database required.
+
+MOBILE REQUIREMENTS:
+
+Mobile first.
+
+Sidebar becomes hamburger menu.
+
+All cards stack vertically.
+
+No horizontal scrolling.
+
+Large buttons.
+
+Clean trading dashboard layout.
+
+OUTPUT CARD DESIGN:
+
+Show:
+
+BUY / SELL
+
+Large Badge
+
+Confidence %
+
+Entry
+
+SL
+
+TP1
+
+TP2
+
+RR Ratio
+
+Green for BUY
+
+Red for SELL
+
+Gray for NO TRADE
+
+ERROR HANDLING:
+
+If screenshot quality is poor:
+
+Return:
+
+"Chart quality too low. Please upload a clearer screenshot."
+
+If no setup exists:
+
+Return:
+
+"NO TRADE SETUP FOUND"
+
+CODE REQUIREMENTS:
+
+Create clean folder structure.
+
+Use reusable components.
+
+No placeholder code.
+
+No fake API.
+
+No lorem ipsum.
+
+Application must run immediately after installation.
+
+Generate complete production-ready code.
